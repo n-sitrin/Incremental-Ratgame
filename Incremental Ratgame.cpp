@@ -87,9 +87,9 @@ public:
 
 class Generator {
 	std::string name;
-	int count = 0, initialCost, scaledCost, prodRate, upgradeCost, upgradeThreshBase = 10, //TUNE
+	int count = 0, initialCost, scaledCost, upgradeCost, upgradeThreshBase = 10, //TUNE
 		upgradeThreshCurrent, upgradeCount = 0;
-	double costScalar, upgradeScalar = 1.0;
+	double prodRate, costScalar, upgradeScalar = 1.0;
 	double& curds;
 	ftxui::Color windowColor;
 	Message buy, upgrade;
@@ -98,7 +98,7 @@ class Generator {
 	ShopButton upgradeButton;
 
 public:
-	Generator(std::string n, int ic, double s, int p, int uc, ftxui::Color cl, double& cRef, Message bm, Message um, MessageBoard& mb)
+	Generator(std::string n, int ic, double s, double p, int uc, ftxui::Color cl, double& cRef, Message bm, Message um, MessageBoard& mb)
 		: name(n), initialCost(ic), scaledCost(initialCost), costScalar(s), prodRate(p), upgradeCost(uc),
 		upgradeThreshCurrent(upgradeThreshBase), windowColor(cl), curds(cRef), buy(bm), upgrade(um), board(mb),
 		buyButton("[ BUY ]", 
@@ -120,7 +120,7 @@ public:
 			ftxui::vbox({
 				ftxui::text("Count: " + std::to_string(count)),
 				ftxui::text("Cost: " + std::to_string(scaledCost)),
-				ftxui::text("CPS each: " + std::to_string(prodRate)),
+				ftxui::text("CPS each: " + std::format("{:.1f}", prodRate)),
 				ftxui::text("UPG Cost: " + std::to_string(upgradeCost)),
 				ftxui::text("UPG Mult: x" + std::format("{:.1f}", upgradeScalar)),
 				buyButton.Render(),
@@ -202,7 +202,7 @@ public:
 		//else (you've hit the limit) message board? kinda covered by button dim now
 	}
 
-	void Call(std::chrono::steady_clock::time_point now, double& currentCurds, long& curdsPerSecond) {
+	void Call(std::chrono::steady_clock::time_point now, double& currentCurds, double& curdsPerSecond) {
 		if (hasPurchased == 1) {
 			accumProgress = static_cast<float>(std::chrono::duration<double>(now - timeStamp) / thresh); //lots of type conversions goin on
 			if (now - timeStamp >= thresh) {
@@ -238,23 +238,23 @@ public:
 
 int main()
 {
-	double currentCurds = 0, producedCurds = 0, clickCostScalar = 1.07;
-	long displayCurds = 0, curdsPerSecond = 0, clickUpgradeCost = 10, rocketCost = 400000000; //TUNE
+	double currentCurds = 0, producedCurds = 0, clickCostScalar = 1.07, curdsPerSecond = 0;
+	long displayCurds = 0, clickUpgradeCost = 10, rocketCost = 400000000; //TUNE
 	int curdsPerClick = 1, clickUpgradeCount = 0;
 	bool running = 1;
 
 	MessageBoard msgBoard({});
 
 	//				name				cost		cScalar	CPS		uCost
-	Generator gen1("RATS",				15,			1.15,	1,		250,			ftxui::Color::White, currentCurds, ratBuy, ratUpgrade, msgBoard);
-	Generator gen2("MONGERS",			150,		1.15,	5,		3000,			ftxui::Color::DarkOrange, currentCurds, mongerBuy, mongerUpgrade, msgBoard);
+	Generator gen1("RATS",				20,			1.15,	0.1,	250,			ftxui::Color::White, currentCurds, ratBuy, ratUpgrade, msgBoard);
+	Generator gen2("MONGERS",			150,		1.15,	1,		3000,			ftxui::Color::DarkOrange, currentCurds, mongerBuy, mongerUpgrade, msgBoard);
 	Generator gen3("DAIRY FARMS",		2500,		1.15,	30,		40000,			ftxui::Color::Yellow, currentCurds, farmBuy, farmUpgrade, msgBoard);
 	Generator gen4("INDUSTRIAL PLANTS",	40000,		1.15,	180,	600000,			ftxui::Color::PaleTurquoise1, currentCurds, plantBuy, plantUpgrade, msgBoard);
 	Generator gen5("CHEESE CAVES",		600000,		1.15,	1100,	8000000,		ftxui::Color::BlueLight, currentCurds, caveBuy, caveUpgrade, msgBoard);
 	Generator gen6("FONDUE FOUNTAINS",	9000000,	1.15,	6500,	120000000,		ftxui::Color::GreenLight, currentCurds, fountainBuy, fountainUpgrade, msgBoard);
 
 	// show conditions (could these be functions, w/ values derived from cost member? like 50%)
-	auto showGen1 = [&] { return producedCurds >= 20;  };
+	auto showGen1 = [&] { return producedCurds >= 10;  };
 	auto showGen2 = [&] { return producedCurds >= 100;  };
 	auto showGen3 = [&] { return producedCurds >= 2000;  };
 	auto showGen4 = [&] { return producedCurds >= 30000;  };
@@ -262,7 +262,7 @@ int main()
 	auto showGen6 = [&] { return producedCurds >= 7000000;  };
 	auto showAccum = [&] { return producedCurds >= 7000000;  };
 	auto showRocket = [&] { return producedCurds >= 200000000;  };
-	auto showClickUpg = [&] { return producedCurds >= 10;  };
+	auto showClickUpg = [&] { return producedCurds >= 200;  };
 
 	auto now = std::chrono::steady_clock::now();  //init, used for finding time intervals
 	Accumulator curdAccum(currentCurds, now);
@@ -306,11 +306,10 @@ int main()
 			ftxui::hbox({
 				ftxui::vbox({
 					ftxui::text("Current Curds: " + std::to_string(displayCurds)) | ftxui::color(ftxui::Color::Yellow) | ftxui::bold,
-					/*ftxui::text("Produced Curds: " + std::to_string(producedCurds) + "\n") | ftxui::color(ftxui::Color::Yellow) | ftxui::bold,*/ //DEBUG hide in release version, used for revealing
-					ftxui::text("Global CPS: " + std::to_string(curdsPerSecond)),
+					/*ftxui::text("Produced Curds: " + std::to_string(producedCurds) + "\n") | ftxui::color(ftxui::Color::Yellow) | ftxui::bold,*/ //DEBUG hide in release version, used for showing elements
+					ftxui::text("Global Curds Per Second: " + std::format("{:.1f}", curdsPerSecond)),
 				}),
 				ftxui::filler(),
-				curdButton->Render(),
 				showClickUpg() ? ftxui::window(
 					ftxui::text("PER CLICK") | ftxui::bold,
 					ftxui::vbox({
@@ -319,6 +318,7 @@ int main()
 						clickUpgradeButton.Render(),
 					})
 				) : ftxui::emptyElement(),
+				curdButton->Render(),
 			}),
 			ftxui::separator(),
 			ftxui::hbox({
