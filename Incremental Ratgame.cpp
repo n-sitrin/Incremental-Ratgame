@@ -8,7 +8,7 @@
 #include <chrono>
 #include <ftxui/ftxui.hpp>
 
-//used for message board
+//for message board
 enum Message {
 	intro,
 	ratBuy, ratUpgrade,
@@ -253,6 +253,17 @@ int main()
 	Generator gen5("CHEESE CAVES",		600000,		1.15,	1100,	8000000,		ftxui::Color::BlueLight, currentCurds, caveBuy, caveUpgrade, msgBoard);
 	Generator gen6("FONDUE FOUNTAINS",	9000000,	1.15,	6500,	120000000,		ftxui::Color::GreenLight, currentCurds, fountainBuy, fountainUpgrade, msgBoard);
 
+	// show conditions (could these be functions, w/ values derived from cost member? like 50%)
+	auto showGen1 = [&] { return producedCurds >= 20;  };
+	auto showGen2 = [&] { return producedCurds >= 100;  };
+	auto showGen3 = [&] { return producedCurds >= 2000;  };
+	auto showGen4 = [&] { return producedCurds >= 30000;  };
+	auto showGen5 = [&] { return producedCurds >= 400000;  };
+	auto showGen6 = [&] { return producedCurds >= 7000000;  };
+	auto showAccum = [&] { return producedCurds >= 7000000;  };
+	auto showRocket = [&] { return producedCurds >= 200000000;  };
+	auto showClickUpg = [&] { return producedCurds >= 10;  };
+
 	auto now = std::chrono::steady_clock::now();  //init, used for finding time intervals
 	Accumulator curdAccum(currentCurds, now);
 
@@ -270,20 +281,6 @@ int main()
 	);
 
 	auto curdButton = ftxui::Button("CLICK for cheese curds", [&] { currentCurds += curdsPerClick; producedCurds += curdsPerClick; }, ftxui::ButtonOption::Animated());
-	/*auto clickUpgradeButton = ftxui::Button("UPGRADE", [&] { 
-		if (currentCurds >= clickUpgradeCost) {
-			currentCurds -= clickUpgradeCost;
-			clickUpgradeCount++;
-			curdsPerClick++;
-			clickUpgradeCost = clickUpgradeCost * (clickCostScalar * (clickUpgradeCount + 1));
-		}
-		}, ftxui::ButtonOption::Ascii());*/
-	
-	/*auto rocketButton = ftxui::Button("BUY", [&] { 
-		if (currentCurds >= rocketCost) { 
-			msgBoard.updateMessage(rocketBuy); 
-		}
-		}, ftxui::ButtonOption::Ascii()) | ftxui::color(ftxui::Color::Blue);*/
 	
 	auto allButtons = ftxui::Container::Horizontal({ //component tree?
 		curdButton,
@@ -309,39 +306,39 @@ int main()
 			ftxui::hbox({
 				ftxui::vbox({
 					ftxui::text("Current Curds: " + std::to_string(displayCurds)) | ftxui::color(ftxui::Color::Yellow) | ftxui::bold,
-					ftxui::text("Produced Curds: " + std::to_string(producedCurds) + "\n") | ftxui::color(ftxui::Color::Yellow) | ftxui::bold, //DEBUG hide in release version, used for revealing
+					/*ftxui::text("Produced Curds: " + std::to_string(producedCurds) + "\n") | ftxui::color(ftxui::Color::Yellow) | ftxui::bold,*/ //DEBUG hide in release version, used for revealing
 					ftxui::text("Global CPS: " + std::to_string(curdsPerSecond)),
 				}),
 				ftxui::filler(),
 				curdButton->Render(),
-				ftxui::window(
+				showClickUpg() ? ftxui::window(
 					ftxui::text("PER CLICK") | ftxui::bold,
 					ftxui::vbox({
 						ftxui::text("Curds Produced: " + std::to_string(curdsPerClick)),
 						ftxui::text("Upgrade Cost: " + std::to_string(clickUpgradeCost)),
 						clickUpgradeButton.Render(),
 					})
-				)
+				) : ftxui::emptyElement(),
 			}),
 			ftxui::separator(),
 			ftxui::hbox({
-				gen1.displayInfo(),
-				gen2.displayInfo(),
-				gen3.displayInfo(),
-				gen4.displayInfo(),
-				gen5.displayInfo(),
-				gen6.displayInfo(),
+				showGen1() ? gen1.displayInfo() : ftxui::emptyElement(),
+				showGen2() ? gen2.displayInfo() : ftxui::emptyElement(),
+				showGen3() ? gen3.displayInfo() : ftxui::emptyElement(),
+				showGen4() ? gen4.displayInfo() : ftxui::emptyElement(),
+				showGen5() ? gen5.displayInfo() : ftxui::emptyElement(),
+				showGen6() ? gen6.displayInfo() : ftxui::emptyElement(),
 			}),
 			ftxui::separator(),
-			curdAccum.displayInfo(),
-			ftxui::window(
+			showAccum() ? curdAccum.displayInfo() : ftxui::emptyElement(),
+			showRocket() ? ftxui::window(
 				ftxui::text("ROCKET") | ftxui::bold,
 				ftxui::vbox({
 					ftxui::text("To the moon"),
 					ftxui::text("Cost: " + std::to_string(rocketCost)),
 					buyRocket.Render(),
 				}) 
-			) | ftxui::color(ftxui::Color::Blue),
+			) : ftxui::emptyElement() | ftxui::color(ftxui::Color::Blue),
 			
 			ftxui::text("press q to quit") | ftxui::color(ftxui::Color::Yellow) | ftxui::dim,
 			}) | ftxui::border;
