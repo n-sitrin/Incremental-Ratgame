@@ -139,7 +139,7 @@ public:
 		if (currentCurds >= scaledCost) {
 			currentCurds -= scaledCost;
 			count++;
-			scaledCost = static_cast<double>(initialCost * std::pow(costScalar, (count))); //from MoIG
+			scaledCost = initialCost * std::pow(costScalar, count); //from MoIG
 			if (count == 1) {
 				board.updateMessage(buy);
 			}
@@ -164,9 +164,9 @@ class Accumulator {
 	std::chrono::steady_clock::time_point& now;
 	std::chrono::seconds thresh{ 120 }; //duration taken before granting curds
 	bool hasPurchased = 0;
-	int durationToGrant = 60; //seconds worth of generation given when thresh is reached
+	int cost = 20000, durationToGrant = 60; //seconds worth of generation given when thresh is reached
 	int upgradeCount = 0, upgradeLimit = 5; //TUNE
-	double cost = 20000, upgradeCost = 25000;
+	double  upgradeCost = 25000;
 	double& curds;
 	ShopButton buyButton;
 	ShopButton upgradeButton;
@@ -179,7 +179,7 @@ public:
 			[this] { return hasPurchased == 0 && curds >= cost;  },
 			[this] { tryPurchase(curds, now);  }),
 		upgradeButton("[ UPGRADE ]",
-			[this] { return upgradeCount < upgradeLimit && curds >= upgradeCost; },
+			[this] { return upgradeCount < upgradeLimit && curds >= upgradeCost && hasPurchased == 1; },
 			[this] { tryUpgrade(curds); })
 	{}
 	
@@ -196,19 +196,21 @@ public:
 	}
 
 	void tryUpgrade(double& currentCurds) {
-		if (upgradeCount < upgradeLimit && currentCurds >= upgradeCost) {
+		if (upgradeCount < upgradeLimit && currentCurds >= upgradeCost && hasPurchased == 1) {
 			currentCurds -= upgradeCost;
 			thresh -= std::chrono::seconds(15); //TUNE
+			upgradeCost *= 4;
 			upgradeCount++;
 		}
 		//else (you've hit the limit) message board? kinda covered by button dim now
 	}
 
-	void Call(std::chrono::steady_clock::time_point now, double& currentCurds, double& curdsPerSecond) {
+	void Call(std::chrono::steady_clock::time_point now, double& currentCurds, double& curdsPerSecond, double& producedCurds) {
 		if (hasPurchased == 1) {
 			accumProgress = static_cast<float>(std::chrono::duration<double>(now - timeStamp) / thresh); //lots of type conversions goin on
 			if (now - timeStamp >= thresh) {
 				currentCurds += curdsPerSecond * durationToGrant;
+				producedCurds += curdsPerSecond * durationToGrant;
 				timeStamp = now;
 			}
 		}
@@ -227,8 +229,12 @@ public:
 			ftxui::text("CURD ACCUMULATOR") | ftxui::bold,
 			ftxui::vbox({
 				ftxui::hbox({
-					ftxui::text("Interval: " + std::format("{}", thresh)),
-					ftxui::text(" Curds Granted: x" + std::to_string(durationToGrant)),
+					ftxui::text("Grants current CPS x " + std::to_string(durationToGrant)),
+					ftxui::text(" every " + std::format("{}", thresh)),
+				}),
+				ftxui::hbox({
+					ftxui::text("Cost: " + std::to_string(cost)),
+					ftxui::text(" UPG Cost: " + std::format("{:.0f}", upgradeCost)),
 					buyButton.Render(),
 					upgradeButton.Render(),
 				}),
@@ -243,9 +249,9 @@ int main()
 	double currentCurds = 0, producedCurds = 0, clickCostScalar = 1.07, curdsPerSecond = 0, clickUpgradeCost = 10, rocketCost = 40000000000; //TUNE
 	long displayCurds = 0;
 	int curdsPerClick = 1, clickUpgradeCount = 0;
-	bool running = 1;
+	bool running = 1, rocketOwned = 0;
 
-	MessageBoard msgBoard({});
+	MessageBoard msgBoard;
 
 	//				name				cost		cScalar	CPS		uCost
 	Generator gen1("RATS",				20,			1.15,	0.1,	200,			ftxui::Color::White, currentCurds, ratBuy, ratUpgrade, msgBoard);
@@ -273,16 +279,20 @@ int main()
 	ShopButton clickUpgradeButton("[ UPGRADE ]",
 		[&] { return currentCurds >= clickUpgradeCost;  },
 		[&] { if (currentCurds >= clickUpgradeCost) {
-		currentCurds -= clickUpgradeCost;
-		clickUpgradeCount++;
-		curdsPerClick *= 2;
-		clickUpgradeCost = clickUpgradeCost * (clickCostScalar * (clickUpgradeCount + 1));
-	}
+			currentCurds -= clickUpgradeCost;
+			clickUpgradeCount++;
+			curdsPerClick *= 2;
+			clickUpgradeCost = clickUpgradeCost * (clickCostScalar * (clickUpgradeCount + 1));
+			}
 		});
 	ShopButton buyRocket("[ BUY ]",
 		[&] { return currentCurds >= rocketCost; },
-		[&] { msgBoard.updateMessage(rocketBuy); }
-	);
+		[&] { if (currentCurds >= rocketCost) {
+			currentCurds -= rocketCost;
+			msgBoard.updateMessage(rocketBuy);
+			rocketOwned = 1;
+			}
+		});
 
 	auto curdButton = ftxui::Button("CLICK for cheese curds", [&] { currentCurds += curdsPerClick; producedCurds += curdsPerClick; }, ftxui::ButtonOption::Animated());
 	
@@ -339,7 +349,7 @@ int main()
 				ftxui::text("ROCKET") | ftxui::bold,
 				ftxui::vbox({
 					ftxui::text("To the moon"),
-					ftxui::text("Cost: " + std::to_string(rocketCost)),
+					ftxui::text("Cost: " + std::format("{:.0f}", rocketCost)),
 					buyRocket.Render(),
 				}) 
 			) | ftxui::color(ftxui::Color::Blue) : ftxui::emptyElement(),
@@ -366,7 +376,7 @@ int main()
 		curdsPerSecond = gen1.getCPS() + gen2.getCPS() + gen3.getCPS() + gen4.getCPS() + gen5.getCPS() + gen6.getCPS();
 		
 		now = std::chrono::steady_clock::now(); //init moved up (used for accum)
-		curdAccum.Call(now, currentCurds, curdsPerSecond);
+		curdAccum.Call(now, currentCurds, curdsPerSecond, producedCurds);
 
 		double elapsedSeconds = std::chrono::duration<double>(now - lastTime).count();
 		lastTime = now;
