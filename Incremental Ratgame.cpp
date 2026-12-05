@@ -314,6 +314,17 @@ int main()
 
 	//display elements
 	ftxui::Component renderer = ftxui::Renderer(allButtons, [&] {
+		
+		// end game display
+		if (rocketOwned == 1) {
+			return ftxui::vbox({
+				msgBoard.displayMessage(),
+				ftxui::separator(),
+				ftxui::text("press q to quit") | ftxui::color(ftxui::Color::Yellow) | ftxui::dim,
+				}) | ftxui::border;
+		}
+
+		//normal game display
 		return ftxui::vbox({
 			msgBoard.displayMessage(),
 				ftxui::separator(),
