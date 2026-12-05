@@ -165,7 +165,7 @@ class Accumulator {
 	std::chrono::seconds thresh{ 120 }; //duration taken before granting curds
 	bool hasPurchased = 0;
 	int cost = 20000, durationToGrant = 60; //seconds worth of generation given when thresh is reached
-	int upgradeCount = 0, upgradeLimit = 5; //TUNE
+	int upgradeCount = 0, upgradeLimit = 7; //TUNE
 	double  upgradeCost = 25000;
 	double& curds;
 	ShopButton buyButton;
@@ -229,8 +229,7 @@ public:
 			ftxui::text("CURD ACCUMULATOR") | ftxui::bold,
 			ftxui::vbox({
 				ftxui::hbox({
-					ftxui::text("Grants current CPS x " + std::to_string(durationToGrant)),
-					ftxui::text(" every " + std::format("{}", thresh)),
+					ftxui::text("Grants one minute of CPS every " + std::format("{}", thresh)),
 				}),
 				ftxui::hbox({
 					ftxui::text("Cost: " + std::to_string(cost)),
@@ -247,7 +246,6 @@ public:
 int main()
 {
 	double currentCurds = 0, producedCurds = 0, clickCostScalar = 1.07, curdsPerSecond = 0, clickUpgradeCost = 10, rocketCost = 40000000000; //TUNE
-	long displayCurds = 0;
 	int curdsPerClick = 1, clickUpgradeCount = 0;
 	bool running = 1, rocketOwned = 0;
 
@@ -319,8 +317,6 @@ int main()
 		if (rocketOwned == 1) {
 			return ftxui::vbox({
 				msgBoard.displayMessage(),
-				ftxui::separator(),
-				ftxui::text("press q to quit") | ftxui::color(ftxui::Color::Yellow) | ftxui::dim,
 				}) | ftxui::border;
 		}
 
@@ -330,7 +326,7 @@ int main()
 				ftxui::separator(),
 			ftxui::hbox({
 				ftxui::vbox({
-					ftxui::text("CURRENT CURDS: " + std::to_string(displayCurds)) | ftxui::color(ftxui::Color::Yellow) | ftxui::bold,
+					ftxui::text("CURRENT CURDS: " + std::format("{:.0f}", currentCurds)) | ftxui::color(ftxui::Color::Yellow) | ftxui::bold,
 					/*ftxui::text("Produced Curds: " + std::to_string(producedCurds) + "\n") | ftxui::color(ftxui::Color::Yellow) | ftxui::bold,*/ //DEBUG hide in release version, used for showing elements
 					ftxui::text("Total Automated Curds Per Second: " + std::format("{:.1f}", curdsPerSecond)),
 				}),
@@ -364,12 +360,11 @@ int main()
 					buyRocket.Render(),
 				}) 
 			) | ftxui::color(ftxui::Color::Blue) : ftxui::emptyElement(),
-			ftxui::text("press q to quit") | ftxui::color(ftxui::Color::Yellow) | ftxui::dim,
 			}) | ftxui::border;
 		});
 
 	//handle keyboard input
-	//the only keyboard input now is to quit... maybe unecessary?
+	//REMOVE
 	ftxui::Component app = ftxui::CatchEvent(renderer, [&](ftxui::Event event) {
 		if (event == ftxui::Event::Character('q')) {
 			running = 0;
@@ -394,7 +389,6 @@ int main()
 
 		currentCurds = currentCurds + (curdsPerSecond * elapsedSeconds);
 		producedCurds = producedCurds + (curdsPerSecond * elapsedSeconds);
-		displayCurds = currentCurds;
 
 		screen.PostEvent(ftxui::Event::Custom); //push autonomous (gen) updates to screen
 		loop.RunOnce(); //non-blocking
