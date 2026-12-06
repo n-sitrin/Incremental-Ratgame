@@ -7,6 +7,7 @@
 #include <thread>
 #include <chrono>
 #include <ftxui/ftxui.hpp>
+#include <locale>
 
 //for message board
 enum Message {
@@ -124,16 +125,18 @@ public:
 			ftxui::text(name) | ftxui::bold,
 			ftxui::vbox({
 				ftxui::text("Owned: " + std::to_string(count)),
-				ftxui::text("CPS Each: " + std::format("{:.1f}", (prodRate * upgradeScalar))),
-				ftxui::text("Cost: " + std::format("{:.0f}", scaledCost)),
+				ftxui::text("CPS Each: " + std::format(std::locale("en-US"), "{:.1Lf}", (prodRate * upgradeScalar))),
+				ftxui::text("COST: " + std::format(std::locale("en-US"), "{:.0Lf}", scaledCost)),
+				buyButton.Render(),
 				count >= 4 ? ftxui::vbox({
 					ftxui::text("Current Mult: x" + std::format("{:.0f}", upgradeScalar)),
 					ftxui::text("UPG Req: " + std::to_string(upgradeThreshCurrent) + " owned"),
-					ftxui::text("UPG Cost: " + std::format("{:.0f}", upgradeCost)),
+					ftxui::text("UPG COST: " + std::format(std::locale("en-US"), "{:.0Lf}", upgradeCost)),
+					upgradeButton.Render()
 					})
 				: ftxui::emptyElement(),
-				buyButton.Render(),
-				count >= 4 ? upgradeButton.Render() : ftxui::emptyElement(),
+				/*buyButton.Render(),
+				count >= 4 ? upgradeButton.Render() : ftxui::emptyElement(),*/
 				})) | ftxui::color(windowColor);
 	}
 
@@ -174,9 +177,9 @@ class Accumulator {
 	std::chrono::seconds thresh{ 120 }; //duration taken before granting curds
 	std::chrono::seconds upgradeReduction{ 15 };
 	bool hasPurchased = 0;
-	int cost = 20000, durationToGrant = 60; //seconds worth of generation given when thresh is reached
+	int durationToGrant = 60; //seconds worth of generation given when thresh is reached
 	int upgradeCount = 0, upgradeLimit = 7;
-	double  upgradeCost = 25000;
+	double  cost = 20000, upgradeCost = 25000;
 	double& curds;
 	ShopButton buyButton;
 	ShopButton upgradeButton;
@@ -243,8 +246,8 @@ public:
 					hasPurchased == 1 ? ftxui::text("Upgrade to reduce wait by " + std::format("{}", upgradeReduction)) : ftxui::emptyElement(),
 				}),
 				ftxui::hbox({
-					hasPurchased == 0 ? ftxui::text("Cost: " + std::to_string(cost)) : ftxui::emptyElement(),
-					hasPurchased == 1 ? ftxui::text(" UPG Cost: " + std::format("{:.0f}", upgradeCost)) : ftxui::emptyElement(),
+					hasPurchased == 0 ? ftxui::text("Cost: " + std::format(std::locale("en-US"), "{:.0Lf}", cost)) : ftxui::emptyElement(),
+					hasPurchased == 1 ? ftxui::text(" UPG Cost: " + std::format(std::locale("en-US"), "{:.0Lf}", upgradeCost)) : ftxui::emptyElement(),
 					hasPurchased == 0 ? buyButton.Render() : ftxui::emptyElement(),
 					hasPurchased == 1 ? upgradeButton.Render() : ftxui::emptyElement(),
 				}),
@@ -337,8 +340,8 @@ int main()
 				ftxui::separator(),
 			ftxui::hbox({
 				ftxui::vbox({
-					ftxui::text("CURRENT CURDS: " + std::format("{:.0f}", currentCurds)) | ftxui::color(ftxui::Color::Yellow) | ftxui::bold,
-					gen1.getCPS() > 0 ? ftxui::text("GLOBAL Curds Per Second: " + std::format("{:.1f}", curdsPerSecond)) : ftxui::emptyElement(),
+					ftxui::text("CURRENT CURDS: " + std::format(std::locale("en-US"), "{:.0Lf}", currentCurds)) | ftxui::color(ftxui::Color::Yellow) | ftxui::bold,
+					gen1.getCPS() > 0 ? ftxui::text("TOTAL Curds Per Second: " + std::format(std::locale("en-US"), "{:.1Lf}", curdsPerSecond)) : ftxui::emptyElement(),
 					ftxui::hbox({ gen1.displayCPS(), gen2.displayCPS(), gen3.displayCPS(), }),
 					ftxui::hbox({ gen4.displayCPS(), gen5.displayCPS(), gen6.displayCPS(), }),
 				}),
@@ -347,7 +350,7 @@ int main()
 					ftxui::text("PER CLICK") | ftxui::bold,
 					ftxui::vbox({
 						ftxui::text("Curds Produced: " + std::to_string(curdsPerClick)),
-						ftxui::text("Upgrade Cost: " + std::format("{:.0f}", clickUpgradeCost)),
+						ftxui::text("Upgrade COST: " + std::format(std::locale("en-US"), "{:.0Lf}", clickUpgradeCost)),
 						clickUpgradeButton.Render(),
 					})
 				) : ftxui::emptyElement(),
@@ -368,7 +371,7 @@ int main()
 				ftxui::text("ROCKET") | ftxui::bold,
 				ftxui::vbox({
 					ftxui::text("To the moon"),
-					ftxui::text("Cost: " + std::format("{:.0f}", rocketCost)),
+					ftxui::text("Cost: " + std::format(std::locale("en-US"),"{:.0Lf}", rocketCost)),
 					buyRocket.Render(),
 				}) 
 			) | ftxui::color(ftxui::Color::Blue) : ftxui::emptyElement(),
