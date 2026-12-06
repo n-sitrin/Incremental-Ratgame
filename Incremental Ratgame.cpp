@@ -40,7 +40,7 @@ public:
 		"you’ve paid off local politicians to approve your cheese fracking permits",
 		"ponce de Leon dreamt of finding the legendary Fountains of Cheese, now you’ve claimed them for yourself",
 		"your countless sacrifices to the cheese divinity are paying off",
-		"you’ve left the world behind, to find out for yourself. Is the moon truly made of cheese?",
+		"you’ve left your empire behind, to find out for yourself. Is the moon truly made of cheese?\n\n",
 	};
 
 	ftxui::Element displayMessage() const {
@@ -243,11 +243,11 @@ public:
 			ftxui::vbox({
 				ftxui::hbox({
 					ftxui::text("Grants one minute of CPS every " + std::format("{}", thresh)),
-					hasPurchased == 1 ? ftxui::text("Upgrade to reduce wait by " + std::format("{}", upgradeReduction)) : ftxui::emptyElement(),
+					hasPurchased == 1 ? ftxui::text("  Upgrade to reduce wait by " + std::format("{}", upgradeReduction)) : ftxui::emptyElement(),
 				}),
 				ftxui::hbox({
-					hasPurchased == 0 ? ftxui::text("Cost: " + std::format(std::locale("en-US"), "{:.0Lf}", cost)) : ftxui::emptyElement(),
-					hasPurchased == 1 ? ftxui::text(" UPG Cost: " + std::format(std::locale("en-US"), "{:.0Lf}", upgradeCost)) : ftxui::emptyElement(),
+					hasPurchased == 0 ? ftxui::text("Cost: " + std::format(std::locale("en-US"), "{:.0Lf}", cost) + "  ") : ftxui::emptyElement(),
+					hasPurchased == 1 ? ftxui::text("UPG Cost: " + std::format(std::locale("en-US"), "{:.0Lf}", upgradeCost)) : ftxui::emptyElement(),
 					hasPurchased == 0 ? buyButton.Render() : ftxui::emptyElement(),
 					hasPurchased == 1 ? upgradeButton.Render() : ftxui::emptyElement(),
 				}),
@@ -331,6 +331,7 @@ int main()
 		if (rocketOwned == 1) {
 			return ftxui::vbox({
 				msgBoard.displayMessage(),
+				ftxui::text("thank you for playing!"),
 				}) | ftxui::border;
 		}
 
@@ -371,8 +372,10 @@ int main()
 				ftxui::text("ROCKET") | ftxui::bold,
 				ftxui::vbox({
 					ftxui::text("To the moon"),
-					ftxui::text("Cost: " + std::format(std::locale("en-US"),"{:.0Lf}", rocketCost)),
+					ftxui::hbox({
+						ftxui::text("Cost: " + std::format(std::locale("en-US"),"{:.0Lf}", rocketCost)),
 					buyRocket.Render(),
+					})
 				}) 
 			) | ftxui::color(ftxui::Color::Blue) : ftxui::emptyElement(),
 			}) | ftxui::border;
