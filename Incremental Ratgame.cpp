@@ -142,7 +142,7 @@ public:
 
 	ftxui::Element displayCPS() const {
 		if (count > 0) {
-			return ftxui::text(name + ": " + std::format("{:.1f}", getCPS()) + "  ") | ftxui::color(windowColor);
+			return ftxui::text(name + ": " + std::format(std::locale("en-US"), "{:.1Lf}", getCPS()) + "  ") | ftxui::color(windowColor);
 		}
 		return ftxui::emptyElement();
 	}
@@ -212,7 +212,7 @@ public:
 		if (upgradeCount < upgradeLimit && currentCurds >= upgradeCost && hasPurchased == 1) {
 			currentCurds -= upgradeCost;
 			thresh -= upgradeReduction; 
-			upgradeCost *= 4;
+			upgradeCost *= 5;
 			upgradeCount++;
 		}
 		//else (you've hit the limit) message board? kinda covered by button dim now
@@ -259,19 +259,19 @@ public:
 
 int main()
 {
-	double currentCurds = 0, producedCurds = 0, clickCostScalar = 1.07, curdsPerSecond = 0, clickUpgradeCost = 10, rocketCost = 40000000000; //TUNE
+	double currentCurds = 0, producedCurds = 0, clickCostScalar = 1.07, curdsPerSecond = 0, clickUpgradeCost = 20, rocketCost = 150000000000; //TUNE
 	int curdsPerClick = 1, clickUpgradeCount = 0;
 	bool running = 1, rocketOwned = 0;
 
 	MessageBoard msgBoard;
 
 	//				name				cost		cScalar	CPS		uCost
-	Generator gen1("RATS",				20,			1.15,	0.1,	200,			ftxui::Color::White, currentCurds, ratBuy, ratUpgrade, msgBoard);
+	Generator gen1("RATS",				20,			1.15,	0.3,	200,			ftxui::Color::White, currentCurds, ratBuy, ratUpgrade, msgBoard);
 	Generator gen2("MONGERS",			300,		1.15,	2,		3000,			ftxui::Color::DarkOrange, currentCurds, mongerBuy, mongerUpgrade, msgBoard);
 	Generator gen3("DAIRY FARMS",		4800,		1.15,	40,		48000,			ftxui::Color::Yellow, currentCurds, farmBuy, farmUpgrade, msgBoard);
 	Generator gen4("INDUSTRIAL PLANTS",	170000,		1.15,	800,	1700000,		ftxui::Color::PaleTurquoise1, currentCurds, plantBuy, plantUpgrade, msgBoard);
-	Generator gen5("CHEESE CAVES",		3200000,	1.15,	16000,	40000000,		ftxui::Color::BlueLight, currentCurds, caveBuy, caveUpgrade, msgBoard);
-	Generator gen6("FONDUE FOUNTAINS",	250000000,	1.15,	3000000,4000000000,		ftxui::Color::GreenLight, currentCurds, fountainBuy, fountainUpgrade, msgBoard);
+	Generator gen5("CHEESE CAVES",		4500000,	1.15,	18000,	40000000,		ftxui::Color::BlueLight, currentCurds, caveBuy, caveUpgrade, msgBoard);
+	Generator gen6("FONDUE FOUNTAINS",	600000000,	1.15,	4000000,12000000000,	ftxui::Color::GreenLight, currentCurds, fountainBuy, fountainUpgrade, msgBoard);
 
 	// show conditions (could these be functions, w/ values derived from cost member? like 50%)
 	auto showGen1 = [&] { return producedCurds >= 10;  };
@@ -281,8 +281,8 @@ int main()
 	auto showGen5 = [&] { return producedCurds >= 2000000;  };
 	auto showGen6 = [&] { return producedCurds >= 200000000;  };
 	auto showAccum = [&] { return producedCurds >= 9500;  };
-	auto showRocket = [&] { return producedCurds >= 20000000000;  };
-	auto showClickUpg = [&] { return producedCurds >= 200;  };
+	auto showRocket = [&] { return producedCurds >= 70000000000;  };
+	auto showClickUpg = [&] { return producedCurds >= 150;  };
 
 	auto now = std::chrono::steady_clock::now();  //init, used for finding time intervals
 	Accumulator curdAccum(currentCurds, now);
@@ -342,7 +342,7 @@ int main()
 			ftxui::hbox({
 				ftxui::vbox({
 					ftxui::text("CURRENT CURDS: " + std::format(std::locale("en-US"), "{:.0Lf}", currentCurds)) | ftxui::color(ftxui::Color::Yellow) | ftxui::bold,
-					gen1.getCPS() > 0 ? ftxui::text("TOTAL Curds Per Second: " + std::format(std::locale("en-US"), "{:.1Lf}", curdsPerSecond)) : ftxui::emptyElement(),
+					curdsPerSecond > 0 ? ftxui::text("TOTAL Curds Per Second: " + std::format(std::locale("en-US"), "{:.1Lf}", curdsPerSecond)) : ftxui::emptyElement(),
 					ftxui::hbox({ gen1.displayCPS(), gen2.displayCPS(), gen3.displayCPS(), }),
 					ftxui::hbox({ gen4.displayCPS(), gen5.displayCPS(), gen6.displayCPS(), }),
 				}),
