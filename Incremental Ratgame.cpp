@@ -166,9 +166,10 @@ class Accumulator {
 	std::chrono::steady_clock::time_point timeStamp;
 	std::chrono::steady_clock::time_point& now;
 	std::chrono::seconds thresh{ 120 }; //duration taken before granting curds
+	std::chrono::seconds upgradeReduction{ 15 };
 	bool hasPurchased = 0;
 	int cost = 20000, durationToGrant = 60; //seconds worth of generation given when thresh is reached
-	int upgradeCount = 0, upgradeLimit = 7; //TUNE
+	int upgradeCount = 0, upgradeLimit = 7;
 	double  upgradeCost = 25000;
 	double& curds;
 	ShopButton buyButton;
@@ -201,7 +202,7 @@ public:
 	void tryUpgrade(double& currentCurds) {
 		if (upgradeCount < upgradeLimit && currentCurds >= upgradeCost && hasPurchased == 1) {
 			currentCurds -= upgradeCost;
-			thresh -= std::chrono::seconds(15); //TUNE
+			thresh -= upgradeReduction; 
 			upgradeCost *= 4;
 			upgradeCount++;
 		}
@@ -233,12 +234,13 @@ public:
 			ftxui::vbox({
 				ftxui::hbox({
 					ftxui::text("Grants one minute of CPS every " + std::format("{}", thresh)),
+					hasPurchased == 1 ? ftxui::text("Upgrade to reduce wait by " + std::format("{}", upgradeReduction)) : ftxui::emptyElement(),
 				}),
 				ftxui::hbox({
 					hasPurchased == 0 ? ftxui::text("Cost: " + std::to_string(cost)) : ftxui::emptyElement(),
-					ftxui::text(" UPG Cost: " + std::format("{:.0f}", upgradeCost)),
+					hasPurchased == 1 ? ftxui::text(" UPG Cost: " + std::format("{:.0f}", upgradeCost)) : ftxui::emptyElement(),
 					hasPurchased == 0 ? buyButton.Render() : ftxui::emptyElement(),
-					upgradeButton.Render(),
+					hasPurchased == 1 ? upgradeButton.Render() : ftxui::emptyElement(),
 				}),
 				progressBar(),
 				})
@@ -366,17 +368,7 @@ int main()
 			}) | ftxui::border;
 		});
 
-	//handle keyboard input
-	//REMOVE
-	ftxui::Component app = ftxui::CatchEvent(renderer, [&](ftxui::Event event) {
-		if (event == ftxui::Event::Character('q')) {
-			running = 0;
-			return true;
-		}
-		return false;
-		});
-
-	ftxui::Loop loop(&screen, app); //update screen, check manual inputs
+	ftxui::Loop loop(&screen, renderer); //update screen
 
 	auto lastTime = std::chrono::steady_clock::now();
 
