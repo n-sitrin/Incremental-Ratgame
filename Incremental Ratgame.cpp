@@ -125,17 +125,23 @@ public:
 			ftxui::vbox({
 				ftxui::text("Owned: " + std::to_string(count)),
 				ftxui::text("CPS Each: " + std::format("{:.1f}", (prodRate * upgradeScalar))),
-				//ftxui::text("CPS Total: " + std::format("{:.1f}", getCPS())),
 				ftxui::text("Cost: " + std::format("{:.0f}", scaledCost)),
-				buyButton.Render(),
 				count >= 4 ? ftxui::vbox({
 					ftxui::text("Current Mult: x" + std::format("{:.0f}", upgradeScalar)),
 					ftxui::text("UPG Req: " + std::to_string(upgradeThreshCurrent) + " owned"),
 					ftxui::text("UPG Cost: " + std::format("{:.0f}", upgradeCost)),
-					upgradeButton.Render()
 					})
 				: ftxui::emptyElement(),
+				buyButton.Render(),
+				count >= 4 ? upgradeButton.Render() : ftxui::emptyElement(),
 				})) | ftxui::color(windowColor);
+	}
+
+	ftxui::Element displayCPS() const {
+		if (count > 0) {
+			return ftxui::text(name + ": " + std::format("{:.1f}", getCPS()) + "  ") | ftxui::color(windowColor);
+		}
+		return ftxui::emptyElement();
 	}
 
 	void tryPurchase(double& currentCurds) { 
@@ -332,8 +338,9 @@ int main()
 			ftxui::hbox({
 				ftxui::vbox({
 					ftxui::text("CURRENT CURDS: " + std::format("{:.0f}", currentCurds)) | ftxui::color(ftxui::Color::Yellow) | ftxui::bold,
-					/*ftxui::text("Produced Curds: " + std::to_string(producedCurds) + "\n") | ftxui::color(ftxui::Color::Yellow) | ftxui::bold,*/ //DEBUG hide in release version, used for showing elements
-					gen1.getCPS() > 0 ? ftxui::text("Global Curds Per Second: " + std::format("{:.1f}", curdsPerSecond)) : ftxui::emptyElement(),
+					gen1.getCPS() > 0 ? ftxui::text("GLOBAL Curds Per Second: " + std::format("{:.1f}", curdsPerSecond)) : ftxui::emptyElement(),
+					ftxui::hbox({ gen1.displayCPS(), gen2.displayCPS(), gen3.displayCPS(), }),
+					ftxui::hbox({ gen4.displayCPS(), gen5.displayCPS(), gen6.displayCPS(), }),
 				}),
 				ftxui::filler(),
 				showClickUpg() ? ftxui::window(
