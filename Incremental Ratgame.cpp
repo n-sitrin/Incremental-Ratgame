@@ -27,7 +27,7 @@ public:
 
 	std::vector<std::string> messageBank = {
 		"some say the moon is made of cheese",
-		"you’ve started enlisting rats to pilfer cheese on your behalf",
+		"you’ve started enlisting rats to steal cheese on your behalf",
 		"with specialist training, your rats can now steal more effectively",
 		"you’ve begun staffing full-time cheese brokers",
 		"thanks to AI-augmented workflows, your cheese mongers can now buy and sell more efficiently",
@@ -38,7 +38,7 @@ public:
 		"in your relentless pursuit, you’ve discovered massive cheese deposits deep within the earth",
 		"you’ve paid off local politicians to approve your cheese fracking permits",
 		"ponce de Leon dreamt of finding the legendary Fountains of Cheese, now you’ve claimed them for yourself",
-		"your countless sacrifices to the divine cheese are paying off",
+		"your countless sacrifices to the cheese divinity are paying off",
 		"you’ve left the world behind, to find out for yourself. Is the moon truly made of cheese?",
 	};
 
@@ -124,14 +124,17 @@ public:
 			ftxui::text(name) | ftxui::bold,
 			ftxui::vbox({
 				ftxui::text("Owned: " + std::to_string(count)),
-				ftxui::text("Cost: " + std::format("{:.0f}", scaledCost)),
 				ftxui::text("CPS Each: " + std::format("{:.1f}", (prodRate * upgradeScalar))),
 				//ftxui::text("CPS Total: " + std::format("{:.1f}", getCPS())),
-				ftxui::text("UPG Req: " + std::to_string(upgradeThreshCurrent) + " owned"),
-				ftxui::text("UPG Cost: " + std::format("{:.0f}", upgradeCost)),
-				ftxui::text("UPG Mult: x" + std::format("{:.1f}", upgradeScalar)),
+				ftxui::text("Cost: " + std::format("{:.0f}", scaledCost)),
 				buyButton.Render(),
-				upgradeButton.Render(),
+				count >= 4 ? ftxui::vbox({
+					ftxui::text("Current Mult: x" + std::format("{:.0f}", upgradeScalar)),
+					ftxui::text("UPG Req: " + std::to_string(upgradeThreshCurrent) + " owned"),
+					ftxui::text("UPG Cost: " + std::format("{:.0f}", upgradeCost)),
+					upgradeButton.Render()
+					})
+				: ftxui::emptyElement(),
 				})) | ftxui::color(windowColor);
 	}
 
@@ -218,7 +221,7 @@ public:
 
 	ftxui::Element progressBar() const {
 		return ftxui::hbox({
-		ftxui::text("Progress: "),
+		ftxui::text("Progress (Time Elapsed): "),
 		ftxui::gauge(accumProgress) | ftxui::flex,
 		ftxui::text(" " + std::to_string(int(accumProgress * 100)) + "%"),
 			});
@@ -232,9 +235,9 @@ public:
 					ftxui::text("Grants one minute of CPS every " + std::format("{}", thresh)),
 				}),
 				ftxui::hbox({
-					ftxui::text("Cost: " + std::to_string(cost)),
+					hasPurchased == 0 ? ftxui::text("Cost: " + std::to_string(cost)) : ftxui::emptyElement(),
 					ftxui::text(" UPG Cost: " + std::format("{:.0f}", upgradeCost)),
-					buyButton.Render(),
+					hasPurchased == 0 ? buyButton.Render() : ftxui::emptyElement(),
 					upgradeButton.Render(),
 				}),
 				progressBar(),
@@ -328,7 +331,7 @@ int main()
 				ftxui::vbox({
 					ftxui::text("CURRENT CURDS: " + std::format("{:.0f}", currentCurds)) | ftxui::color(ftxui::Color::Yellow) | ftxui::bold,
 					/*ftxui::text("Produced Curds: " + std::to_string(producedCurds) + "\n") | ftxui::color(ftxui::Color::Yellow) | ftxui::bold,*/ //DEBUG hide in release version, used for showing elements
-					ftxui::text("Total Automated Curds Per Second: " + std::format("{:.1f}", curdsPerSecond)),
+					gen1.getCPS() > 0 ? ftxui::text("Global Curds Per Second: " + std::format("{:.1f}", curdsPerSecond)) : ftxui::emptyElement(),
 				}),
 				ftxui::filler(),
 				showClickUpg() ? ftxui::window(
