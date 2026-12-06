@@ -111,8 +111,9 @@ public:
 		{
 	}
 
+	//group object's buttons for component tree
 	ftxui::Component getComponent() {
-		return ftxui::Container::Vertical({ buyButton.getComponent(), upgradeButton.getComponent()}); //group object's buttons for component tree
+		return ftxui::Container::Vertical({ buyButton.getComponent(), upgradeButton.getComponent()}); 
 	}
 
 	double getCPS() const {
@@ -145,6 +146,11 @@ public:
 			return ftxui::text(name + ": " + std::format(std::locale("en-US"), "{:.1Lf}", getCPS()) + "  ") | ftxui::color(windowColor);
 		}
 		return ftxui::emptyElement();
+	}
+	
+	//show conditions
+	bool isVisible(double& producedCurds) {
+		return producedCurds >= initialCost / 2;
 	}
 
 	void tryPurchase(double& currentCurds) { 
@@ -198,6 +204,10 @@ public:
 	
 	ftxui::Component getComponent() {
 		return ftxui::Container::Vertical({ buyButton.getComponent(), upgradeButton.getComponent()}); //group object's buttons for component tree
+	}
+
+	bool isVisible(double& producedCurds) {
+		return producedCurds >= cost / 2;
 	}
 
 	void tryPurchase(double& currentCurds, std::chrono::steady_clock::time_point& now) {
@@ -259,9 +269,8 @@ public:
 
 int main()
 {
-	double currentCurds = 0, producedCurds = 0, clickCostScalar = 1.07, curdsPerSecond = 0, clickUpgradeCost = 20, rocketCost = 150000000000; //TUNE
-	int curdsPerClick = 1, clickUpgradeCount = 0;
-	bool running = 1, rocketOwned = 0;
+	double currentCurds = 0, producedCurds = 0, curdsPerSecond = 0,
+	bool running = 1;
 
 	MessageBoard msgBoard;
 
@@ -272,22 +281,18 @@ int main()
 	Generator gen4("INDUSTRIAL PLANTS",	170000,		1.15,	800,	1700000,		ftxui::Color::PaleTurquoise1, currentCurds, plantBuy, plantUpgrade, msgBoard);
 	Generator gen5("CHEESE CAVES",		4500000,	1.15,	18000,	40000000,		ftxui::Color::BlueLight, currentCurds, caveBuy, caveUpgrade, msgBoard);
 	Generator gen6("FONDUE FOUNTAINS",	600000000,	1.15,	4000000,12000000000,	ftxui::Color::GreenLight, currentCurds, fountainBuy, fountainUpgrade, msgBoard);
-
-	// show conditions (could these be functions, w/ values derived from cost member? like 50%)
-	auto showGen1 = [&] { return producedCurds >= 10;  };
-	auto showGen2 = [&] { return producedCurds >= 150;  };
-	auto showGen3 = [&] { return producedCurds >= 2400;  };
-	auto showGen4 = [&] { return producedCurds >= 85000;  };
-	auto showGen5 = [&] { return producedCurds >= 2000000;  };
-	auto showGen6 = [&] { return producedCurds >= 200000000;  };
-	auto showAccum = [&] { return producedCurds >= 9500;  };
-	auto showRocket = [&] { return producedCurds >= 70000000000;  };
-	auto showClickUpg = [&] { return producedCurds >= 150;  };
-
+	
 	auto now = std::chrono::steady_clock::now();  //init, used for finding time intervals
+	
 	Accumulator curdAccum(currentCurds, now);
 
-	//click button functions. Maybe move to class later
+	//MANUAL CLICK button functions. Maybe move to class later..
+	int curdsPerClick = 1, clickUpgradeCount = 0;
+	double clickCostScalar = 1.07, clickUpgradeCost = 20;
+
+	auto curdButton = ftxui::Button("CLICK for cheese curds", [&] { currentCurds += curdsPerClick; producedCurds += curdsPerClick; }, ftxui::ButtonOption::Animated());
+	auto clickUpgIsVisible = [&] { return producedCurds >= 150;  };
+
 	ShopButton clickUpgradeButton("[ UPGRADE ]",
 		[&] { return currentCurds >= clickUpgradeCost;  },
 		[&] { if (currentCurds >= clickUpgradeCost) {
@@ -297,6 +302,13 @@ int main()
 			clickUpgradeCost = clickUpgradeCost * (clickCostScalar * (clickUpgradeCount + 1));
 			}
 		});
+
+	//ROCKET functions
+	double rocketCost = 150000000000; //TUNE
+	bool rocketOwned = 0;
+	
+	auto rocketIsVisible = [&] { return producedCurds >= 70000000000;  };
+
 	ShopButton buyRocket("[ BUY ]",
 		[&] { return currentCurds >= rocketCost; },
 		[&] { if (currentCurds >= rocketCost) {
@@ -305,10 +317,9 @@ int main()
 			rocketOwned = 1;
 			}
 		});
-
-	auto curdButton = ftxui::Button("CLICK for cheese curds", [&] { currentCurds += curdsPerClick; producedCurds += curdsPerClick; }, ftxui::ButtonOption::Animated());
 	
-	auto allButtons = ftxui::Container::Horizontal({ //component tree?
+	//FTXUI component tree
+	auto allButtons = ftxui::Container::Horizontal({
 		curdButton,
 		clickUpgradeButton.getComponent(),
 		gen1.getComponent(),
@@ -347,7 +358,7 @@ int main()
 					ftxui::hbox({ gen4.displayCPS(), gen5.displayCPS(), gen6.displayCPS(), }),
 				}),
 				ftxui::filler(),
-				showClickUpg() ? ftxui::window(
+				clickUpgIsVisible() ? ftxui::window(
 					ftxui::text("PER CLICK") | ftxui::bold,
 					ftxui::vbox({
 						ftxui::text("Curds Produced: " + std::to_string(curdsPerClick)),
@@ -359,16 +370,16 @@ int main()
 			}),
 			ftxui::separator(),
 			ftxui::hbox({
-				showGen1() ? gen1.displayInfo() : ftxui::emptyElement(),
-				showGen2() ? gen2.displayInfo() : ftxui::emptyElement(),
-				showGen3() ? gen3.displayInfo() : ftxui::emptyElement(),
-				showGen4() ? gen4.displayInfo() : ftxui::emptyElement(),
-				showGen5() ? gen5.displayInfo() : ftxui::emptyElement(),
-				showGen6() ? gen6.displayInfo() : ftxui::emptyElement(),
+				gen1.isVisible(producedCurds) ? gen1.displayInfo() : ftxui::emptyElement(),
+				gen2.isVisible(producedCurds) ? gen2.displayInfo() : ftxui::emptyElement(),
+				gen3.isVisible(producedCurds) ? gen3.displayInfo() : ftxui::emptyElement(),
+				gen4.isVisible(producedCurds) ? gen4.displayInfo() : ftxui::emptyElement(),
+				gen5.isVisible(producedCurds) ? gen5.displayInfo() : ftxui::emptyElement(),
+				gen6.isVisible(producedCurds) ? gen6.displayInfo() : ftxui::emptyElement(),
 			}),
 			ftxui::separator(),
-			showAccum() ? curdAccum.displayInfo() : ftxui::emptyElement(),
-			showRocket() ? ftxui::window(
+			curdAccum.isVisible(producedCurds) ? curdAccum.displayInfo() : ftxui::emptyElement(),
+			rocketIsVisible() ? ftxui::window(
 				ftxui::text("ROCKET") | ftxui::bold,
 				ftxui::vbox({
 					ftxui::text("To the moon"),
@@ -390,10 +401,10 @@ int main()
 		curdsPerSecond = gen1.getCPS() + gen2.getCPS() + gen3.getCPS() + gen4.getCPS() + gen5.getCPS() + gen6.getCPS();
 		
 		now = std::chrono::steady_clock::now(); //init moved up (used for accum)
-		curdAccum.Call(now, currentCurds, curdsPerSecond, producedCurds);
-
 		double elapsedSeconds = std::chrono::duration<double>(now - lastTime).count();
 		lastTime = now;
+		
+		curdAccum.Call(now, currentCurds, curdsPerSecond, producedCurds);
 
 		currentCurds = currentCurds + (curdsPerSecond * elapsedSeconds);
 		producedCurds = producedCurds + (curdsPerSecond * elapsedSeconds);
