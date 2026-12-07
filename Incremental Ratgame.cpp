@@ -17,6 +17,7 @@ enum Message {
 	caveBuy, caveUpgrade,
 	fountainBuy, fountainUpgrade,
 	rocketBuy,
+	accumBuy, accumUpgrade
 };
 
 class MessageBoard {
@@ -32,13 +33,15 @@ public:
 		"thanks to AI-augmented workflows, your cheese mongers can now buy and sell more efficiently",
 		"you’ve gone straight to the source: controlling the milk supply",
 		"by investing in sophisticated multi-milker technology, you can extract much more dairy product from your livestock",
-		"organic production can’t keep up, you’ve decided to start producing “cheese products” at scale",
-		"UPGRADE INDUSTRIAL PLANT MSG GOES HERE, something with nuclear fusion",
+		"organic production can’t keep up, you’ve decided to start producing synthetic “cheese products” at scale",
+		"your cheese synthesizers are now powered by nuclear fusion",
 		"in your relentless pursuit, you’ve discovered massive cheese deposits deep within the earth",
 		"you’ve paid off local politicians to approve your cheese fracking permits",
 		"ponce de Leon dreamt of finding the legendary Fountains of Cheese, now you’ve claimed them for yourself",
 		"your countless sacrifices to the cheese divinity are paying off",
 		"you’ve left your empire behind, to find out for yourself. Is the moon truly made of cheese?\n\n",
+		"your cheese hoard shows multiplicative properties when left unobserved",
+		"time begins to warp around your amassed cheese hoard... strange",
 	};
 
 	ftxui::Element displayMessage() const {
@@ -50,18 +53,20 @@ public:
 	}
 };
 
-//define shared button visual behaviors
+//define shared button visual behaviors. This was a tough one
 class ShopButton {
 	bool hovered = 0;
-	std::function<bool()> canAfford; //callback, allows me to define the conditions in the gen class
+	std::function<bool()> canAfford; //callback, each gen will have different conditions, allows it to be defined dynamically
 	ftxui::Component component;
 
 public:
-	ShopButton(std::string label, std::function<bool()> af, std::function<void()> click)
+	ShopButton(std::string label,		//text to show
+		std::function<bool()> af,		//can it be afforded condition
+		std::function<void()> click)	//what to do when clicked
 		: canAfford(af)
 	{
 		ftxui::ButtonOption option;
-		option.transform = [this](const ftxui::EntryState& state) {
+		option.transform = [this](const ftxui::EntryState& state) {	//what to draw each frame, based on this button's states
 			ftxui::Element e = ftxui::text(" " + state.label + " ");
 			if (!canAfford()) {
 				return e | ftxui::dim;
@@ -72,13 +77,10 @@ public:
 			return e;
 			};
 
-		auto button = ftxui::Button(label, click, option);
+		auto button = ftxui::Button(label, click, option);	//create a button, w/ above args
 
-		component = ftxui::Hoverable(button, &hovered);
+		component = ftxui::Hoverable(button, &hovered);		//wrap button so FTXUI can update hovered state as mouse moves
 	}
-
-	ShopButton(const ShopButton&) = delete;
-	ShopButton& operator = (const ShopButton&) = delete;
 
 	ftxui::Component getComponent() const { return component; }
 	ftxui::Element Render() const { return component->Render(); }
@@ -187,11 +189,12 @@ class Accumulator {
 	double& curds;
 	ShopButton buyButton;
 	ShopButton upgradeButton;
+	MessageBoard& board;
 
 public:
 	float accumProgress = 0.0;
-	Accumulator(double& cRef, std::chrono::steady_clock::time_point& n)
-		: curds(cRef), now(n),
+	Accumulator(double& cRef, std::chrono::steady_clock::time_point& n, MessageBoard& mb)
+		: curds(cRef), now(n), board(mb),
 		buyButton("[ BUY ]",
 			[this] { return hasPurchased == 0 && curds >= cost;  },
 			[this] { tryPurchase(curds, now);  }),
@@ -213,6 +216,7 @@ public:
 			hasPurchased = 1;
 			currentCurds -= cost;
 			timeStamp = now;
+			board.updateMessage(accumBuy);
 		}
 	}
 
@@ -222,13 +226,16 @@ public:
 			thresh -= upgradeReduction; 
 			upgradeCost *= 5;
 			upgradeCount++;
+			if (upgradeCount == 1) {
+				board.updateMessage(accumUpgrade);
+			}
 		}
 		//else (you've hit the limit) message board? kinda covered by button dim now
 	}
 
 	void Call(std::chrono::steady_clock::time_point now, double& currentCurds, double& curdsPerSecond, double& producedCurds) {
 		if (hasPurchased == 1) {
-			accumProgress = static_cast<float>(std::chrono::duration<double>(now - timeStamp) / thresh); //lots of type conversions goin on
+			accumProgress = static_cast<float>(std::chrono::duration<double>(now - timeStamp) / thresh); //lots of type conversions goin on. gauge expects float
 			if (now - timeStamp >= thresh) {
 				currentCurds += curdsPerSecond * durationToGrant;
 				producedCurds += curdsPerSecond * durationToGrant;
@@ -251,13 +258,13 @@ public:
 			ftxui::vbox({
 				ftxui::hbox({
 					ftxui::text("Grants one minute of CPS every " + std::format("{}", thresh)),
-					hasPurchased == 1 ? ftxui::text("  Upgrade to reduce wait by " + std::format("{}", upgradeReduction)) : ftxui::emptyElement(),
+					hasPurchased == 1 && upgradeCount < 7 ? ftxui::text("  Upgrade to reduce wait by " + std::format("{}", upgradeReduction)) : ftxui::emptyElement(),
 				}),
 				ftxui::hbox({
 					hasPurchased == 0 ? ftxui::text("Cost: " + std::format(std::locale("en-US"), "{:.0Lf}", cost) + "  ") : ftxui::emptyElement(),
 					hasPurchased == 1 ? ftxui::text("UPG Cost: " + std::format(std::locale("en-US"), "{:.0Lf}", upgradeCost)) : ftxui::emptyElement(),
 					hasPurchased == 0 ? buyButton.Render() : ftxui::emptyElement(),
-					hasPurchased == 1 ? upgradeButton.Render() : ftxui::emptyElement(),
+					hasPurchased == 1 && upgradeCount < 7 ? upgradeButton.Render() : ftxui::emptyElement(),
 				}),
 				progressBar(),
 				})
@@ -280,7 +287,7 @@ int main()
 	Generator gen5("CHEESE CAVES",		4500000,	1.15,	18000,	40000000,		ftxui::Color::BlueLight, currentCurds, caveBuy, caveUpgrade, msgBoard);
 	Generator gen6("FONDUE FOUNTAINS",	600000000,	1.15,	4000000,12000000000,	ftxui::Color::GreenLight, currentCurds, fountainBuy, fountainUpgrade, msgBoard);
 	
-	auto now = std::chrono::steady_clock::now();  //init, used for finding time intervals
+	auto now = std::chrono::steady_clock::now();
 	
 	Accumulator curdAccum(currentCurds, now);
 
@@ -316,7 +323,7 @@ int main()
 			}
 		});
 	
-	//FTXUI component tree
+	//FTXUI component tree, all the interactive stuff
 	auto allButtons = ftxui::Container::Horizontal({
 		curdButton,
 		clickUpgradeButton.getComponent(),
@@ -330,10 +337,11 @@ int main()
 		buyRocket.getComponent(),
 		});
 
-	//FTXUI setup, screen as persistent
+	//FTXUI setup, define interactive layer on terminal window
 	ftxui::ScreenInteractive screen = ftxui::ScreenInteractive::Fullscreen();
 
-	//display elements
+	//FTXUI "master" component, sends Events (clicks) down the tree
+	//Drawing is done by 1 big lambda
 	ftxui::Component renderer = ftxui::Renderer(allButtons, [&] {
 		
 		// end game display
@@ -380,7 +388,7 @@ int main()
 			rocketIsVisible() ? ftxui::window(	//rocket
 				ftxui::text("ROCKET") | ftxui::bold,
 				ftxui::vbox({
-					ftxui::text("To the moon"),
+					ftxui::text("To the moon (one way trip)"),
 					ftxui::hbox({
 						ftxui::text("Cost: " + std::format(std::locale("en-US"),"{:.0Lf}", rocketCost)),
 					buyRocket.Render(),
@@ -407,8 +415,8 @@ int main()
 		currentCurds = currentCurds + (curdsPerSecond * elapsedSeconds);
 		producedCurds = producedCurds + (curdsPerSecond * elapsedSeconds);
 
-		screen.PostEvent(ftxui::Event::Custom); //push autonomous (gen) updates to screen
-		loop.RunOnce(); //non-blocking
+		screen.PostEvent(ftxui::Event::Custom); //dummy event. force screen redraw every loop, for autonomous updates
+		loop.RunOnce(); //non-blocking. pass manual event to renderer, screen redraw for click-driven updates
 
 		std::this_thread::sleep_for(std::chrono::milliseconds(16));	//60 "fps"
 	}
