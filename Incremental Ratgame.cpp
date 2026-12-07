@@ -289,7 +289,7 @@ int main()
 	
 	auto now = std::chrono::steady_clock::now();
 	
-	Accumulator curdAccum(currentCurds, now);
+	Accumulator curdAccum(currentCurds, now, msgBoard);
 
 	//MANUAL CLICK button functions. Maybe move to class later..
 	int curdsPerClick = 1, clickUpgradeCount = 0;
