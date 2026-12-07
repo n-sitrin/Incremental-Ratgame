@@ -1,5 +1,3 @@
-// Incremental Ratgame.cpp : This file contains the 'main' function. Program execution begins and ends there.
-
 #include <string>
 #include <vector>
 #include <functional>
@@ -52,7 +50,7 @@ public:
 	}
 };
 
-//define button visual behaviors
+//define shared button visual behaviors
 class ShopButton {
 	bool hovered = 0;
 	std::function<bool()> canAfford; //callback, allows me to define the conditions in the gen class
@@ -269,7 +267,7 @@ public:
 
 int main()
 {
-	double currentCurds = 0, producedCurds = 0, curdsPerSecond = 0,
+	double currentCurds = 0, producedCurds = 0, curdsPerSecond = 0;
 	bool running = 1;
 
 	MessageBoard msgBoard;
@@ -350,7 +348,7 @@ int main()
 		return ftxui::vbox({
 			msgBoard.displayMessage(),
 				ftxui::separator(),
-			ftxui::hbox({
+			ftxui::hbox({	//global stuff + manual click button
 				ftxui::vbox({
 					ftxui::text("CURRENT CURDS: " + std::format(std::locale("en-US"), "{:.0Lf}", currentCurds)) | ftxui::color(ftxui::Color::Yellow) | ftxui::bold,
 					curdsPerSecond > 0 ? ftxui::text("TOTAL Curds Per Second: " + std::format(std::locale("en-US"), "{:.1Lf}", curdsPerSecond)) : ftxui::emptyElement(),
@@ -369,7 +367,7 @@ int main()
 				curdButton->Render(),
 			}),
 			ftxui::separator(),
-			ftxui::hbox({
+			ftxui::hbox({	//generators
 				gen1.isVisible(producedCurds) ? gen1.displayInfo() : ftxui::emptyElement(),
 				gen2.isVisible(producedCurds) ? gen2.displayInfo() : ftxui::emptyElement(),
 				gen3.isVisible(producedCurds) ? gen3.displayInfo() : ftxui::emptyElement(),
@@ -378,8 +376,8 @@ int main()
 				gen6.isVisible(producedCurds) ? gen6.displayInfo() : ftxui::emptyElement(),
 			}),
 			ftxui::separator(),
-			curdAccum.isVisible(producedCurds) ? curdAccum.displayInfo() : ftxui::emptyElement(),
-			rocketIsVisible() ? ftxui::window(
+			curdAccum.isVisible(producedCurds) ? curdAccum.displayInfo() : ftxui::emptyElement(), //accumulator
+			rocketIsVisible() ? ftxui::window(	//rocket
 				ftxui::text("ROCKET") | ftxui::bold,
 				ftxui::vbox({
 					ftxui::text("To the moon"),
