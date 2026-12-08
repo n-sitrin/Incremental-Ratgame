@@ -26,22 +26,22 @@ public:
 	Message current = intro;
 
 	std::vector<std::string> messageBank = {
-		"some say the moon is made of cheese",
-		"you’ve started enlisting rats to steal cheese on your behalf",
-		"with specialist training, your rats can now steal more effectively",
-		"you’ve begun staffing full-time cheese brokers",
-		"thanks to AI-augmented workflows, your cheese mongers can now buy and sell more efficiently",
-		"you’ve gone straight to the source: controlling the milk supply",
-		"by investing in sophisticated multi-milker technology, you can extract much more dairy product from your livestock",
-		"organic production can’t keep up, you’ve decided to start producing synthetic “cheese products” at scale",
-		"your cheese synthesizers are now powered by nuclear fusion",
-		"in your relentless pursuit, you’ve discovered massive cheese deposits deep within the earth",
-		"you’ve paid off local politicians to approve your cheese fracking permits",
-		"ponce de Leon dreamt of finding the legendary Fountains of Cheese, now you’ve claimed them for yourself",
-		"your countless sacrifices to the cheese divinity are paying off",
-		"you’ve left your empire behind, to find out for yourself. Is the moon truly made of cheese?\n\n",
-		"your cheese hoard shows multiplicative properties when left unobserved",
-		"time begins to warp around your amassed cheese hoard... strange",
+		"Some say the moon is made of cheese",
+		"You’ve started enlisting rats to steal cheese on your behalf",
+		"With specialist training, your rats can now steal more effectively",
+		"You’ve begun staffing full-time cheese brokers",
+		"Thanks to AI-augmented workflows, your cheese mongers can now buy and sell more efficiently",
+		"You’ve gone straight to the source: controlling the milk supply",
+		"By investing in sophisticated multi-milker technology, you can extract much more dairy product from your livestock",
+		"Organic production can’t keep up, you’ve decided to start producing synthetic “cheese products” at scale",
+		"Your cheese synthesizers are now powered by nuclear fusion",
+		"In your relentless pursuit, you’ve discovered massive cheese deposits deep within the earth",
+		"You’ve paid off local politicians to approve your cheese fracking permits",
+		"Ponce de Leon dreamt of finding the legendary Fountains of Cheese, now you’ve claimed them for yourself",
+		"Your countless sacrifices to the cheese divinity are paying off",
+		"You’ve left your empire behind, to find out for yourself. Is the moon truly made of cheese?\n\n",
+		"Your cheese hoard shows multiplicative properties when left unobserved",
+		"Time begins to warp around your amassed cheese hoard... strange",
 	};
 
 	ftxui::Element displayMessage() const {
