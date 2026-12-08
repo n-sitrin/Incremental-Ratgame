@@ -262,7 +262,7 @@ public:
 				}),
 				ftxui::hbox({
 					hasPurchased == 0 ? ftxui::text("Cost: " + std::format(std::locale("en-US"), "{:.0Lf}", cost) + "  ") : ftxui::emptyElement(),
-					hasPurchased == 1 ? ftxui::text("UPG Cost: " + std::format(std::locale("en-US"), "{:.0Lf}", upgradeCost)) : ftxui::emptyElement(),
+					hasPurchased == 1 && upgradeCount < 7 ? ftxui::text("UPG Cost: " + std::format(std::locale("en-US"), "{:.0Lf}", upgradeCost)) : ftxui::emptyElement(),
 					hasPurchased == 0 ? buyButton.Render() : ftxui::emptyElement(),
 					hasPurchased == 1 && upgradeCount < 7 ? upgradeButton.Render() : ftxui::emptyElement(),
 				}),
@@ -287,7 +287,10 @@ int main()
 	Generator gen5("CHEESE CAVES",		4500000,	1.15,	18000,	40000000,		ftxui::Color::BlueLight, currentCurds, caveBuy, caveUpgrade, msgBoard);
 	Generator gen6("FONDUE FOUNTAINS",	600000000,	1.15,	4000000,12000000000,	ftxui::Color::GreenLight, currentCurds, fountainBuy, fountainUpgrade, msgBoard);
 	
+	//time stuff init
 	auto now = std::chrono::steady_clock::now();
+	auto lastTime = std::chrono::steady_clock::now();
+	double elapsedSeconds;
 	
 	Accumulator curdAccum(currentCurds, now, msgBoard);
 
@@ -400,14 +403,12 @@ int main()
 
 	ftxui::Loop loop(&screen, renderer); //update screen
 
-	auto lastTime = std::chrono::steady_clock::now();
-
 	while (running == 1) { //MAIN GAME LOOP
 
 		curdsPerSecond = gen1.getCPS() + gen2.getCPS() + gen3.getCPS() + gen4.getCPS() + gen5.getCPS() + gen6.getCPS();
 		
 		now = std::chrono::steady_clock::now(); //init moved up (used for accum)
-		double elapsedSeconds = std::chrono::duration<double>(now - lastTime).count();
+		elapsedSeconds = std::chrono::duration<double>(now - lastTime).count();
 		lastTime = now;
 		
 		curdAccum.Call(now, currentCurds, curdsPerSecond, producedCurds);
